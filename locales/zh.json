@@ -16,7 +16,6 @@
     "systemReady": "系统就绪",
     "initCore": "下载",
     "downloadFor": "下载",
-    "loading": "加载中...",
     "version": "版本",
     "size": "大小",
     "selectPlatform": "选择平台",
@@ -32,9 +31,7 @@
     "windows": "Windows",
     "linux": "Linux",
     "macos": "macOS",
-    "android": "Android",
-    "beta": "测试版",
-    "androidBetaTip": "Android 端目前仅提供测试版，功能尚不稳定，可能存在问题，欢迎反馈。"
+    "android": "Android"
   },
   "features": {
     "title": "核心模块",

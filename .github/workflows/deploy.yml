@@ -14,9 +14,9 @@ on:
         type: boolean
 
       release_tag:
-        description: "The tag of release which should display"
-        default: "latest"
-        required: true
+        description: "Optional stable release tag to pin (leave empty to auto-select latest stable per platform)"
+        default: ""
+        required: false
         type: string
 
 concurrency:
@@ -65,7 +65,7 @@ jobs:
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag || 'latest' }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: pnpm build
 
       - name: Add .nojekyll file
