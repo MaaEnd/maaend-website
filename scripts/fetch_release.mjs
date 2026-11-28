@@ -7,7 +7,7 @@ async function fetchRelease() {
   const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
   const RELEASE_TAG = process.env.RELEASE_TAG || "latest";
 
-  if (!RELEASE_TAG !== "latest" && !RELEASE_TAG.startsWith("v")) {
+  if (RELEASE_TAG !== "latest" && !RELEASE_TAG.startsWith("v")) {
     throw new Error(
       `the \`RELEASE_TAG\` environment is not correct. (Current:${RELEASE_TAG})`
     );
