@@ -16,7 +16,6 @@
     "systemReady": "SYSTEM_READY",
     "initCore": "DOWNLOAD",
     "downloadFor": "Download for",
-    "loading": "Loading...",
     "version": "VER",
     "size": "SIZE",
     "selectPlatform": "SELECT_PLATFORM",
@@ -32,9 +31,7 @@
     "windows": "Windows",
     "linux": "Linux",
     "macos": "macOS",
-    "android": "Android",
-    "beta": "Beta",
-    "androidBetaTip": "The Android build is currently available as a beta only. It may be unstable — feedback is welcome."
+    "android": "Android"
   },
   "features": {
     "title": "CORE MODULES",

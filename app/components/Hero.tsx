@@ -12,46 +12,29 @@ import {
   ChevronDown,
   Download,
   Info,
-  Loader2,
   Monitor,
   Sparkles,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import Image from "next/image";
 
 import BackgroundLayer from "./hero/BackgroundLayer";
 import { GITHUB_URLS } from "../constants";
+import type { Arch, DownloadOption, Platform } from "../utils/release";
 
-// 定义平台和架构类型
-type Platform = "win" | "macos" | "linux" | "android" | "ios" | "unknown";
-type Arch = "x86_64" | "aarch64" | "arm64-v8a" | "universal" | "unknown";
-type Channel = "stable" | "beta";
-
-interface ReleaseAsset {
-  name: string;
-  browser_download_url: string;
-  size: number;
-  state: string;
-}
-
-interface ReleaseInfo {
-  tag_name: string;
-  assets: ReleaseAsset[];
-  html_url: string;
-  prerelease: boolean;
-}
-
-interface DownloadOption {
-  platform: Platform;
-  arch: Arch;
-  url: string;
-  filename: string;
-  size: number;
-  version: string;
-  channel: Channel;
-}
+const subscribeNoop = () => () => {};
+const getClientReady = () => true;
+const getServerReady = () => false;
+const getServerPlatform = (): Platform => "unknown";
+const getServerArch = (): Arch => "unknown";
 
 // 检测当前系统平台
 function detectPlatform(): Platform {
@@ -131,91 +114,6 @@ function formatSize(bytes: number): string {
   return `${mb.toFixed(1)} MB`;
 }
 
-// 解析 release 的 assets 为下载选项
-function parseDownloadOptions(release: ReleaseInfo): DownloadOption[] {
-  return release.assets
-    .map((asset): DownloadOption | null => {
-      // 还在上传中的产物下载不了
-      if (asset.state !== "uploaded") return null;
-      // 解析文件名: MaaEnd-{os}-{arch}-{version}.{ext}
-      // 不限制文件格式（win 是 zip，macOS 是 dmg，Linux 是 tar.gz，Android 是 apk）
-      // arch 可能带连字符（如 arm64-v8a），所以用完整的版本号来定位结尾
-      const match = asset.name.match(
-        /^MaaEnd-(win|macos|linux|android)-(.+?)-v\d+\.\d+\.\d+/
-      );
-      if (!match) return null;
-      return {
-        platform: match[1] as Platform,
-        arch: match[2] as Arch,
-        url: asset.browser_download_url,
-        filename: asset.name,
-        size: asset.size,
-        version: release.tag_name,
-        channel: release.prerelease ? "beta" : "stable",
-      };
-    })
-    .filter((opt): opt is DownloadOption => opt !== null);
-}
-
-// 获取最近的 release 列表（含预发布版），失败时返回空数组，不影响已有的下载选项
-async function fetchRecentReleases(): Promise<ReleaseInfo[]> {
-  try {
-    const response = await fetch(GITHUB_URLS.API_RECENT_RELEASES);
-    if (!response.ok) return [];
-    return await response.json();
-  } catch (error) {
-    console.error("Failed to fetch recent releases:", error);
-    return [];
-  }
-}
-
-// 从 release 列表（由新到旧）里挑出下载选项：
-// 桌面端只用稳定版，取最新一个已有桌面端产物的稳定版。发版时 latest 会先发布、
-// 产物要几十分钟后才传完，这期间回退到上一个稳定版
-// Android 优先跟桌面端同一个版本，没有 APK 时取最新一个带 APK 的 release（通常是预发布版）
-function pickDownloadOptions(releases: ReleaseInfo[]): DownloadOption[] {
-  const optionsList = releases.map(parseDownloadOptions);
-  const stableOptions =
-    optionsList.find(
-      (options, i) =>
-        !releases[i].prerelease &&
-        options.some((opt) => opt.platform !== "android")
-    ) ?? [];
-  const androidOptions =
-    [stableOptions, ...optionsList]
-      .map((options) => options.filter((opt) => opt.platform === "android"))
-      .find((options) => options.length > 0) ?? [];
-  return sortDownloadOptions([
-    ...stableOptions.filter((opt) => opt.platform !== "android"),
-    ...androidOptions,
-  ]);
-}
-
-// 排序：Windows > macOS > Linux > Android，桌面平台内 x64 在左 ARM64 在右，
-// Android 以通用包优先
-function sortDownloadOptions(options: DownloadOption[]): DownloadOption[] {
-  const platformOrder: Platform[] = ["win", "macos", "linux", "android"];
-  const archOrder: Arch[] = ["universal", "arm64-v8a", "x86_64", "aarch64"];
-  return [...options].sort((a, b) => {
-    const platformDiff =
-      platformOrder.indexOf(a.platform) - platformOrder.indexOf(b.platform);
-    if (platformDiff !== 0) return platformDiff;
-    return archOrder.indexOf(a.arch) - archOrder.indexOf(b.arch);
-  });
-}
-
-// 测试版角标
-function BetaBadge({ className = "" }: { className?: string }) {
-  const { t } = useTranslation();
-  return (
-    <span
-      className={`shrink-0 border border-current px-1 font-mono text-[10px] leading-4 font-bold tracking-wider uppercase ${className}`}
-    >
-      {t("hero.beta")}
-    </span>
-  );
-}
-
 // 获取平台图标
 function PlatformIcon({
   platform,
@@ -264,59 +162,35 @@ function PlatformIcon({
   }
 }
 
-export default function Hero() {
+export default function Hero({
+  downloadOptions,
+}: {
+  downloadOptions: DownloadOption[];
+}) {
   const { t, i18n } = useTranslation();
   const mirrorLocale = i18n.language?.startsWith("zh") ? "zh" : "en";
   const mirrorDownloadUrl = `https://mirrorchyan.com/${mirrorLocale}/projects?rid=MaaEnd&source=maaend.com`;
   const containerRef = useRef<HTMLDivElement>(null);
   const [showDownloadOptions, setShowDownloadOptions] = useState(false);
-  const [downloadOptions, setDownloadOptions] = useState<DownloadOption[]>([]);
-  const [currentPlatform, setCurrentPlatform] = useState<Platform>("unknown");
-  const [currentArch, setCurrentArch] = useState<Arch>("unknown");
-  const [loading, setLoading] = useState(true);
-  // 下载说明浮层：记录触发它的下载渠道，测试版会多显示一条提示
-  const [downloadTipChannel, setDownloadTipChannel] = useState<Channel | null>(
-    null
+  const isClient = useSyncExternalStore(
+    subscribeNoop,
+    getClientReady,
+    getServerReady
   );
+  const currentPlatform = useSyncExternalStore(
+    subscribeNoop,
+    detectPlatform,
+    getServerPlatform
+  );
+  const currentArch = useSyncExternalStore(
+    subscribeNoop,
+    detectArch,
+    getServerArch
+  );
+  // 下载说明浮层
+  const [showDownloadTip, setShowDownloadTip] = useState(false);
   const downloadAreaRef = useRef<HTMLDivElement>(null);
   const [downloadAreaWidth, setDownloadAreaWidth] = useState(0);
-
-  // 获取最新 release 信息
-  const fetchReleaseInfo = useCallback(async () => {
-    try {
-      const response = await fetch(GITHUB_URLS.API_LATEST_RELEASE);
-      if (!response.ok) {
-        console.error("Failed to fetch release info");
-        return;
-      }
-      const latest: ReleaseInfo = await response.json();
-      const options = pickDownloadOptions([latest]);
-      setDownloadOptions(options);
-
-      // latest 缺桌面端产物（发版中）或缺 APK 时，再从最近的 release 里回退
-      const hasDesktop = options.some((opt) => opt.platform !== "android");
-      const hasAndroid = options.some((opt) => opt.platform === "android");
-      if (!hasDesktop || !hasAndroid) {
-        // 回退请求不能挡住已经能下载的一端，只有缺产物的一端需要等它的结果
-        const isAndroid = detectPlatform() === "android";
-        if (isAndroid ? hasAndroid : hasDesktop) setLoading(false);
-        const recent = await fetchRecentReleases();
-        if (recent.length > 0) {
-          setDownloadOptions(pickDownloadOptions([latest, ...recent]));
-        }
-      }
-    } catch (error) {
-      console.error("Failed to fetch release info:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    setCurrentPlatform(detectPlatform());
-    setCurrentArch(detectArch());
-    fetchReleaseInfo();
-  }, [fetchReleaseInfo]);
 
   useEffect(() => {
     const el = downloadAreaRef.current;
@@ -330,6 +204,10 @@ export default function Hero() {
 
   // 使用 useMemo 优化 currentDownload 计算
   const currentDownload = useMemo(() => {
+    // 静态预渲染阶段尚未识别客户端平台，避免非 Windows 用户首屏闪烁其他平台按钮
+    if (!isClient) {
+      return null;
+    }
     // iOS 不提供匹配的下载选项
     if (currentPlatform === "ios") {
       return null;
@@ -358,7 +236,7 @@ export default function Hero() {
       downloadOptions.find((opt) => opt.platform !== "android") ||
       null
     );
-  }, [downloadOptions, currentPlatform, currentArch]);
+  }, [downloadOptions, isClient, currentPlatform, currentArch]);
 
   // 其他下载选项(不包括当前系统) - 暂未使用
   // const otherDownloads = downloadOptions.filter(
@@ -381,23 +259,28 @@ export default function Hero() {
       opt.platform === "android" &&
       (opt.arch === androidArch || opt.arch === "universal")
   );
-  // 面板标题的版本号以桌面端为准；Android 版本相同时并进同一个网格，
-  // 来自预发布版（版本不同）时单独分组，标出自己的版本号
+  // 面板标题的版本号以桌面端为准；Android 全部来自同一旧稳定版时单独分组，
+  // 个别平台/架构版本号与当前分组不同时在按钮内标出其版本号
   const panelVersion = desktopOptions[0]?.version;
+  const androidVersions = new Set(androidOptions.map((opt) => opt.version));
+  const androidGroupVersion =
+    androidVersions.size === 1 ? androidOptions[0]?.version : undefined;
   const showAndroidGroup =
-    androidOptions.length > 0 && androidOptions[0].version !== panelVersion;
+    androidOptions.length > 0 &&
+    androidGroupVersion !== undefined &&
+    androidGroupVersion !== panelVersion;
 
-  // API 错误或无结果时跳转 GitHub releases；当前设备找不到对应产物时同理
+  // 无可用产物时跳转 GitHub releases；客户端识别后找不到对应产物时同理
   const fallbackToGitHub =
     downloadOptions.length === 0 ||
-    (currentPlatform !== "ios" && !currentDownload);
+    (isClient && currentPlatform !== "ios" && !currentDownload);
 
   const startDownload = (opt: DownloadOption) => {
     window.open(opt.url, "_blank");
-    setDownloadTipChannel(opt.channel);
+    setShowDownloadTip(true);
   };
 
-  const renderDownloadOption = (opt: DownloadOption) => (
+  const renderDownloadOption = (opt: DownloadOption, groupVersion?: string) => (
     <Button
       key={`${opt.platform}-${opt.arch}`}
       variant="outline"
@@ -416,6 +299,9 @@ export default function Hero() {
         {getPlatformDisplayName(opt.platform)}
       </span>
       <span className="text-xs opacity-60">{getArchDisplayName(opt.arch)}</span>
+      {groupVersion && opt.version !== groupVersion && (
+        <span className="font-mono text-[10px] opacity-50">{opt.version}</span>
+      )}
     </Button>
   );
 
@@ -520,24 +406,17 @@ export default function Hero() {
                             if (currentPlatform === "ios") return;
                             if (fallbackToGitHub) {
                               window.open(GITHUB_URLS.RELEASES, "_blank");
-                              setDownloadTipChannel("stable");
+                              setShowDownloadTip(true);
                               return;
                             }
                             if (currentDownload) {
                               startDownload(currentDownload);
                             }
                           }}
-                          disabled={
-                            loading || (!fallbackToGitHub && !currentDownload)
-                          }
+                          disabled={!fallbackToGitHub && !currentDownload}
                         >
                           <span className="relative z-10 flex items-center gap-2 sm:gap-3">
-                            {loading ? (
-                              <>
-                                <Loader2 size={20} className="animate-spin" />
-                                {t("hero.loading")}
-                              </>
-                            ) : currentPlatform === "ios" ? (
+                            {currentPlatform === "ios" ? (
                               <>
                                 <Monitor
                                   size={20}
@@ -573,9 +452,6 @@ export default function Hero() {
                                     {getPlatformDisplayName("android")}
                                   </span>
                                   <span className="flex items-center gap-1.5 font-mono text-[11px] font-medium whitespace-nowrap normal-case">
-                                    {currentDownload.channel === "beta" && (
-                                      <BetaBadge />
-                                    )}
                                     {getArchDisplayName(currentDownload.arch)}
                                     {" · "}
                                     {formatSize(currentDownload.size)}
@@ -623,7 +499,6 @@ export default function Hero() {
                                 "polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)",
                             }}
                             onClick={() => setShowDownloadOptions(true)}
-                            disabled={loading}
                           >
                             <ChevronDown
                               size={24}
@@ -680,24 +555,27 @@ export default function Hero() {
                         </button>
                       </div>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {desktopOptions.map(renderDownloadOption)}
+                        {desktopOptions.map((opt) =>
+                          renderDownloadOption(opt, panelVersion)
+                        )}
                         {!showAndroidGroup &&
-                          androidOptions.map(renderDownloadOption)}
+                          androidOptions.map((opt) =>
+                            renderDownloadOption(opt, panelVersion)
+                          )}
                       </div>
-                      {/* Android 分组：版本与桌面端不同时单独标注版本号，来自预发布版时加测试版角标 */}
+                      {/* Android 分组：版本与桌面端不同时单独标注版本号 */}
                       {showAndroidGroup && (
                         <>
                           <div className="mt-4 mb-2 flex items-center gap-2 text-[#d4a017] dark:text-[#FFD000]">
                             <div className="h-2 w-2 bg-current" />
                             <span className="font-mono text-xs">
-                              {t("hero.android")} - {androidOptions[0].version}
+                              {t("hero.android")} - {androidGroupVersion}
                             </span>
-                            {androidOptions[0].channel === "beta" && (
-                              <BetaBadge />
-                            )}
                           </div>
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            {androidOptions.map(renderDownloadOption)}
+                            {androidOptions.map((opt) =>
+                              renderDownloadOption(opt, androidGroupVersion)
+                            )}
                           </div>
                         </>
                       )}
@@ -721,7 +599,7 @@ export default function Hero() {
 
             {/* 下载说明浮出提示 */}
             <AnimatePresence>
-              {downloadTipChannel && (
+              {showDownloadTip && (
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -747,18 +625,13 @@ export default function Hero() {
                           </span>
                         </div>
                         <button
-                          onClick={() => setDownloadTipChannel(null)}
+                          onClick={() => setShowDownloadTip(false)}
                           className="text-black/40 transition-colors hover:text-black dark:text-white/40 dark:hover:text-white"
                         >
                           <X size={14} />
                         </button>
                       </div>
                       <div className="space-y-2 text-left text-xs leading-relaxed text-black/60 dark:text-white/55">
-                        {downloadTipChannel === "beta" && (
-                          <p className="font-medium text-[#c49102] dark:text-[#FFD000]">
-                            {t("hero.androidBetaTip")}
-                          </p>
-                        )}
                         <p>{t("hero.downloadTipGitHub")}</p>
                         <p>{t("hero.downloadTipMirror")}</p>
                       </div>
