@@ -5,12 +5,21 @@ const TAG_API = "https://api.github.com/repos/MaaEnd/MaaEnd/releases";
 
 async function fetchRelease() {
   const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-  const RELEASE_TAG = process.env.RELEASE_TAG ?? "latest";
+  const RELEASE_TAG = process.env.RELEASE_TAG || "latest";
+
+  if (!RELEASE_TAG !== "latest" && !RELEASE_TAG.startsWith("v")) {
+    throw new Error(
+      `the \`RELEASE_TAG\` environment is not correct. (Current:${RELEASE_TAG})`
+    );
+  }
+
   const FETCH_API =
     RELEASE_TAG === "latest" ? LATEST_API : `${TAG_API}/${RELEASE_TAG}`;
 
-  if (!GITHUB_TOKEN) { 
-    console.warn("[WARNING] Fetching the GitHub API may fail as the `GITHUB_TOKEN` environment variable is not set. You can set it in `.env` file.\n")
+  if (!GITHUB_TOKEN) {
+    console.warn(
+      "[WARNING] Fetching the GitHub API may fail as the `GITHUB_TOKEN` environment variable is not set. You can set it in `.env` file.\n"
+    );
   }
 
   const res = await fetch(FETCH_API, {
