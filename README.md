@@ -77,7 +77,7 @@ pnpm start
 
 - [MaaEnd 核心项目](https://github.com/MaaEnd/MaaEnd)
 - [官方网站](https://maaend.com)
-- [用户 QQ 群](https://qm.qq.com/q/eXVfrZsbmg): 315101779
+- [用户 QQ 群](https://qm.qq.com/q/y4Zir71Hwc): 1140532839
 - [开发 QQ 群](https://qm.qq.com/q/EyirQpBiW4): 1072587329
 
 ## 💖 致谢
