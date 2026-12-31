@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { QQ_GROUPS } from "../constants";
 
 interface QQGroup {
@@ -39,40 +39,42 @@ function writeCache(data: QQGroups) {
   }
 }
 
+let pending: Promise<QQGroups> | undefined;
+
+async function fetchGroups(): Promise<QQGroups> {
+  const cached = readCache();
+  if (cached) return cached;
+
+  try {
+    const res = await fetch("https://end.maafw.com/index.json");
+    if (!res.ok) return fallback;
+    const { qq_groups: qq } = await res.json();
+    if (
+      !qq?.user?.number ||
+      !qq.user.link ||
+      !qq?.dev?.number ||
+      !qq.dev.link
+    ) {
+      return fallback;
+    }
+    const result = { user: qq.user, dev: qq.dev };
+    writeCache(result);
+    return result;
+  } catch {
+    return fallback;
+  }
+}
+
 export function useQQGroups() {
   const [groups, setGroups] = useState<QQGroups>(fallback);
 
-  const fetchGroups = useCallback(async () => {
-    const cached = readCache();
-    if (cached) {
-      setGroups(cached);
-      return;
-    }
-    try {
-      const res = await fetch("https://end.maafw.com/index.json");
-      if (!res.ok) return;
-      const data = await res.json();
-      const qq = data.qq_groups;
-      if (
-        qq?.user?.number &&
-        qq?.user?.link &&
-        qq?.dev?.number &&
-        qq?.dev?.link
-      ) {
-        const result: QQGroups = { user: qq.user, dev: qq.dev };
-        setGroups(result);
-        writeCache(result);
-      }
-    } catch {
-      // fallback to constants
-    }
-  }, []);
-
   useEffect(() => {
-    (async () => {
-      await fetchGroups();
-    })();
-  }, [fetchGroups]);
+    // 页头和页脚共享本次请求，后续挂载仍按原来的缓存有效期读取。
+    pending ??= fetchGroups().finally(() => {
+      pending = undefined;
+    });
+    pending.then(setGroups);
+  }, []);
 
   return groups;
 }
