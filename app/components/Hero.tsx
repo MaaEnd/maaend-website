@@ -42,7 +42,11 @@ function detectPlatform(): Platform {
   const ua = navigator.userAgent.toLowerCase();
   // 先检测移动设备，避免被桌面检测误判
   if (ua.includes("android")) return "android";
-  if (ua.includes("iphone") || ua.includes("ipad") || ua.includes("ipod")) {
+  // iPadOS 的桌面模式也会使用 Macintosh UA。
+  if (
+    /iphone|ipad|ipod/.test(ua) ||
+    (ua.includes("macintosh") && navigator.maxTouchPoints > 1)
+  ) {
     return "ios";
   }
   if (ua.includes("win")) return "win";
@@ -131,7 +135,7 @@ function PlatformIcon({
       return (
         <Image
           src="/apple.svg"
-          alt="macOS"
+          alt=""
           width={size}
           height={size}
           className={`dark:invert ${className}`}
@@ -141,7 +145,7 @@ function PlatformIcon({
       return (
         <Image
           src="/linux.svg"
-          alt="Linux"
+          alt=""
           width={size}
           height={size}
           className={`dark:invert ${className}`}
@@ -151,7 +155,7 @@ function PlatformIcon({
       return (
         <Image
           src="/android.svg"
-          alt="Android"
+          alt=""
           width={size}
           height={size}
           className={`dark:invert ${className}`}
@@ -172,6 +176,7 @@ export default function Hero({
   const mirrorDownloadUrl = `https://mirrorchyan.com/${mirrorLocale}/projects?rid=MaaEnd&source=maaend.com`;
   const containerRef = useRef<HTMLDivElement>(null);
   const [showDownloadOptions, setShowDownloadOptions] = useState(false);
+  const platformButtonRef = useRef<HTMLButtonElement>(null);
   const isClient = useSyncExternalStore(
     subscribeNoop,
     getClientReady,
@@ -274,6 +279,7 @@ export default function Hero({
   const fallbackToGitHub =
     downloadOptions.length === 0 ||
     (isClient && currentPlatform !== "ios" && !currentDownload);
+  const showIOSPicker = currentPlatform === "ios" && !fallbackToGitHub;
 
   const startDownload = (opt: DownloadOption) => {
     window.open(opt.url, "_blank");
@@ -298,9 +304,9 @@ export default function Hero({
       <span className="font-medium">
         {getPlatformDisplayName(opt.platform)}
       </span>
-      <span className="text-xs opacity-60">{getArchDisplayName(opt.arch)}</span>
+      <span className="text-xs opacity-75">{getArchDisplayName(opt.arch)}</span>
       {groupVersion && opt.version !== groupVersion && (
-        <span className="font-mono text-[10px] opacity-50">{opt.version}</span>
+        <span className="font-mono text-xs opacity-75">{opt.version}</span>
       )}
     </Button>
   );
@@ -337,7 +343,7 @@ export default function Hero({
               >
                 <Image
                   src="/MaaEnd-Tiny-512.png"
-                  alt="MaaEnd Logo"
+                  alt=""
                   width={512}
                   height={512}
                   className="h-32 w-32 object-contain sm:h-40 sm:w-40 md:h-48 md:w-48 lg:h-60 lg:w-60"
@@ -363,7 +369,7 @@ export default function Hero({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.4, duration: 0.8 }}
+            transition={{ duration: 0.4 }}
             className="mb-16 flex max-w-xl items-center justify-center gap-4"
           >
             <div className="rounded-full border border-black/5 bg-black/5 p-2 text-[#008fa6] dark:border-white/5 dark:bg-white/5 dark:text-[#00F0FF]">
@@ -374,14 +380,14 @@ export default function Hero({
             </p>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="relative z-20"
-          >
+          <div className="relative z-20">
             <div ref={downloadAreaRef}>
-              <AnimatePresence mode="popLayout">
+              <AnimatePresence
+                mode="popLayout"
+                onExitComplete={() => {
+                  if (!showDownloadOptions) platformButtonRef.current?.focus();
+                }}
+              >
                 {!showDownloadOptions ? (
                   <motion.div
                     key="primary-actions"
@@ -391,19 +397,22 @@ export default function Hero({
                     className="flex flex-col items-center gap-3 md:flex-row md:flex-wrap md:items-center"
                   >
                     {/* 第一行：主下载 + 展示全部 */}
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex w-full shrink-0 items-center gap-3 sm:w-auto">
                       {/* 主下载按钮 - 自动检测系统 */}
-                      <div className="relative flex-1 border-2 border-dashed border-[#d4a017]/50 p-0.5 md:flex-none dark:border-[#FFD000]/50">
+                      <div className="relative flex-1 border-2 border-dashed border-[#d4a017]/50 p-0.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 md:flex-none dark:border-[#FFD000]/50">
                         <Button
+                          ref={showIOSPicker ? platformButtonRef : undefined}
                           variant="primary"
-                          className="group relative h-16 w-full overflow-hidden border-none bg-[#fef901] px-4 text-lg font-bold tracking-wide text-black hover:bg-[#fef901] sm:pr-10 sm:pl-8 sm:text-xl dark:bg-[#FFD000] dark:hover:bg-[#E6CF00]"
+                          className="group relative h-16 w-full overflow-hidden border-none bg-[#fef901] px-4 text-lg font-bold tracking-wide text-black hover:bg-[#fef901] focus-visible:outline-none sm:pr-10 sm:pl-8 sm:text-xl dark:bg-[#FFD000] dark:hover:bg-[#E6CF00]"
                           style={{
                             clipPath:
                               "polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)",
                           }}
                           onClick={() => {
-                            // iOS 不支持下载，点击无效
-                            if (currentPlatform === "ios") return;
+                            if (showIOSPicker) {
+                              setShowDownloadOptions(true);
+                              return;
+                            }
                             if (fallbackToGitHub) {
                               window.open(GITHUB_URLS.RELEASES, "_blank");
                               setShowDownloadTip(true);
@@ -413,23 +422,24 @@ export default function Hero({
                               startDownload(currentDownload);
                             }
                           }}
-                          disabled={!fallbackToGitHub && !currentDownload}
+                          disabled={
+                            !showIOSPicker &&
+                            !fallbackToGitHub &&
+                            !currentDownload
+                          }
                         >
                           <span className="relative z-10 flex items-center gap-2 sm:gap-3">
-                            {currentPlatform === "ios" ? (
+                            {showIOSPicker ? (
                               <>
-                                <Monitor
-                                  size={20}
-                                  className="hidden shrink-0 sm:block"
-                                />
-                                <span className="flex flex-col items-start gap-0.5 text-left text-[13px] leading-tight tracking-normal sm:text-base">
+                                <span className="flex flex-col items-start gap-0.5 text-left text-sm leading-tight tracking-normal normal-case sm:text-base">
                                   <span className="whitespace-nowrap">
-                                    {t("hero.desktopOnlyLine1")}
+                                    {t("hero.iosUnsupported")}
                                   </span>
                                   <span className="whitespace-nowrap">
-                                    {t("hero.desktopOnlyLine2")}
+                                    {t("hero.iosOtherPlatforms")}
                                   </span>
                                 </span>
+                                <ChevronDown size={20} />
                               </>
                             ) : fallbackToGitHub ? (
                               <>
@@ -441,7 +451,7 @@ export default function Hero({
                               <>
                                 <Image
                                   src="/android.svg"
-                                  alt="Android"
+                                  alt=""
                                   width={20}
                                   height={20}
                                   className="hidden shrink-0 sm:block"
@@ -467,14 +477,22 @@ export default function Hero({
                               <>
                                 <PlatformIcon
                                   platform={currentDownload.platform}
-                                  className="h-5 w-5"
+                                  className="hidden h-5 w-5 sm:block"
                                 />
-                                {t("hero.downloadFor")}{" "}
-                                {getPlatformDisplayName(
-                                  currentDownload.platform
-                                )}{" "}
-                                {getArchDisplayName(currentDownload.arch)}
-                                <ArrowRight size={20} strokeWidth={3} />
+                                <span className="text-sm leading-tight whitespace-nowrap sm:text-xl">
+                                  {t("hero.downloadFor")}{" "}
+                                  <span className="block sm:inline">
+                                    {getPlatformDisplayName(
+                                      currentDownload.platform
+                                    )}{" "}
+                                    {getArchDisplayName(currentDownload.arch)}
+                                  </span>
+                                </span>
+                                <ArrowRight
+                                  size={20}
+                                  strokeWidth={3}
+                                  className="hidden sm:block"
+                                />
                               </>
                             ) : (
                               <>
@@ -489,11 +507,13 @@ export default function Hero({
                       </div>
 
                       {/* 更多下载选项按钮 - 仅当有下载选项时显示 */}
-                      {downloadOptions.length > 0 && (
-                        <div className="relative shrink-0 border-2 border-dashed border-[#d4a017]/50 p-0.5 dark:border-[#FFD000]/50">
+                      {downloadOptions.length > 0 && !showIOSPicker && (
+                        <div className="relative shrink-0 border-2 border-dashed border-[#d4a017]/50 p-0.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 dark:border-[#FFD000]/50">
                           <Button
+                            ref={platformButtonRef}
+                            aria-label={t("hero.selectPlatform")}
                             variant="outline"
-                            className="group relative h-16 w-16 overflow-hidden border-none bg-transparent p-0 hover:bg-[#d4a017]/10 dark:hover:bg-[#FFD000]/10"
+                            className="group relative h-16 w-16 overflow-hidden border-none bg-transparent p-0 hover:bg-[#d4a017]/10 focus-visible:outline-none dark:hover:bg-[#FFD000]/10"
                             style={{
                               clipPath:
                                 "polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)",
@@ -502,7 +522,7 @@ export default function Hero({
                           >
                             <ChevronDown
                               size={24}
-                              className="text-[#d4a017] dark:text-[#FFD000]"
+                              className="text-[#805d00] dark:text-[#FFD000]"
                             />
                           </Button>
                         </div>
@@ -510,10 +530,10 @@ export default function Hero({
                     </div>
 
                     {/* 第二行：Mirror酱 */}
-                    <div className="relative w-full shrink-0 border-2 border-dashed border-[#008fa6]/40 p-0.5 md:w-auto md:max-w-[320px] dark:border-[#00F0FF]/40">
+                    <div className="relative w-full shrink-0 border-2 border-dashed border-[#008fa6]/40 p-0.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 md:w-auto md:max-w-[320px] dark:border-[#00F0FF]/40">
                       <Button
                         variant="outline"
-                        className="group relative h-16 w-full overflow-hidden border-none bg-transparent px-5 text-left text-sm leading-tight font-semibold tracking-normal text-[#008fa6] normal-case hover:bg-[#008fa6]/10 dark:text-[#00F0FF] dark:hover:bg-[#00F0FF]/10"
+                        className="group relative h-16 w-full overflow-hidden border-none bg-transparent px-5 text-left text-sm leading-tight font-semibold tracking-normal text-[#00687a] normal-case hover:bg-[#008fa6]/10 hover:text-[#005867] focus-visible:outline-none dark:text-[#00F0FF] dark:hover:bg-[#00F0FF]/10 dark:hover:text-[#00F0FF]"
                         style={{
                           clipPath:
                             "polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)",
@@ -533,6 +553,9 @@ export default function Hero({
                 ) : (
                   <motion.div
                     key="download-options"
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setShowDownloadOptions(false);
+                    }}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 20 }}
@@ -542,14 +565,16 @@ export default function Hero({
                       <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-2 dark:border-white/10">
                         <div className="flex items-center gap-2">
                           <div className="h-2 w-2 bg-[#d4a017] dark:bg-[#FFD000]" />
-                          <span className="font-mono text-xs text-[#d4a017] dark:text-[#FFD000]">
+                          <span className="font-mono text-xs text-[#805d00] dark:text-[#FFD000]">
                             {t("hero.selectPlatform")}
                             {panelVersion && ` - ${panelVersion}`}
                           </span>
                         </div>
                         <button
+                          autoFocus
+                          aria-label={t("hero.closePlatform")}
                           onClick={() => setShowDownloadOptions(false)}
-                          className="text-black/50 hover:text-black dark:text-white/50 dark:hover:text-white"
+                          className="-my-3 -mr-3 grid size-11 shrink-0 place-items-center text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white"
                         >
                           <X size={16} />
                         </button>
@@ -566,7 +591,7 @@ export default function Hero({
                       {/* Android 分组：版本与桌面端不同时单独标注版本号 */}
                       {showAndroidGroup && (
                         <>
-                          <div className="mt-4 mb-2 flex items-center gap-2 text-[#d4a017] dark:text-[#FFD000]">
+                          <div className="mt-4 mb-2 flex items-center gap-2 text-[#805d00] dark:text-[#FFD000]">
                             <div className="h-2 w-2 bg-current" />
                             <span className="font-mono text-xs">
                               {t("hero.android")} - {androidGroupVersion}
@@ -585,7 +610,7 @@ export default function Hero({
                           href={GITHUB_URLS.RELEASES}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center justify-center gap-2 text-xs text-black/50 transition-colors hover:text-[#d4a017] dark:text-white/50 dark:hover:text-[#FFD000]"
+                          className="flex items-center justify-center gap-2 text-xs text-black/65 transition-colors hover:text-[#805d00] dark:text-white/60 dark:hover:text-[#FFD000]"
                         >
                           {t("hero.viewAllReleases")}
                           <ArrowRight size={12} />
@@ -620,15 +645,16 @@ export default function Hero({
                             size={14}
                             className="shrink-0 text-[#008fa6] dark:text-[#00F0FF]"
                           />
-                          <span className="font-mono text-xs text-[#008fa6] dark:text-[#00F0FF]">
+                          <span className="font-mono text-xs text-[#00687a] dark:text-[#00F0FF]">
                             {t("hero.downloadTipTitle")}
                           </span>
                         </div>
                         <button
+                          aria-label={t("hero.closeDownloadTip")}
                           onClick={() => setShowDownloadTip(false)}
-                          className="text-black/40 transition-colors hover:text-black dark:text-white/40 dark:hover:text-white"
+                          className="-my-3 -mr-3 grid size-11 shrink-0 place-items-center text-black/60 transition-colors hover:text-black dark:text-white/60 dark:hover:text-white"
                         >
-                          <X size={14} />
+                          <X size={16} />
                         </button>
                       </div>
                       <div className="space-y-2 text-left text-xs leading-relaxed text-black/60 dark:text-white/55">
@@ -640,7 +666,7 @@ export default function Hero({
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
