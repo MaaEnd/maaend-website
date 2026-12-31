@@ -33,14 +33,14 @@ export default function Header() {
       </div>
 
       <div className="flex items-center gap-4 md:gap-6">
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="flex items-center gap-6">
           <Link
             href={GITHUB_URLS.REPO}
-            className="flex items-center gap-2 font-mono text-sm text-black/80 transition-colors hover:text-[#c49102] dark:text-white/80 dark:hover:text-[#FFE600]"
+            className="hidden items-center gap-2 font-mono text-sm text-black/80 transition-colors hover:text-[#805d00] md:flex dark:text-white/80 dark:hover:text-[#FFE600]"
           >
             <Image
               src="/github.svg"
-              alt="GitHub"
+              alt=""
               width={16}
               height={16}
               className="dark:invert"
@@ -48,8 +48,10 @@ export default function Header() {
             {t("header.github")}
           </Link>
           <Link
-            href={GITHUB_URLS.DOCS}
-            className="flex items-center gap-2 font-mono text-sm text-black/80 transition-colors hover:text-[#c49102] dark:text-white/80 dark:hover:text-[#FFE600]"
+            href={
+              i18n.language === "en" ? GITHUB_URLS.DOCS_EN : GITHUB_URLS.DOCS
+            }
+            className="-my-1 flex min-h-11 items-center gap-2 font-mono text-sm text-black/80 transition-colors hover:text-[#805d00] dark:text-white/80 dark:hover:text-[#FFE600]"
           >
             <Book size={16} /> {t("header.docs")}
           </Link>
@@ -57,7 +59,7 @@ export default function Header() {
             href={qqGroups.user.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 font-mono text-sm text-black/80 transition-colors hover:text-[#c49102] dark:text-white/80 dark:hover:text-[#FFE600]"
+            className="hidden items-center gap-2 font-mono text-sm text-black/80 transition-colors hover:text-[#805d00] md:flex dark:text-white/80 dark:hover:text-[#FFE600]"
           >
             <Users size={16} /> {t("header.qqGroup")}
           </Link>
