@@ -17,7 +17,7 @@ export default async function Home() {
         <Hero downloadOptions={downloadOptions} />
         <Features />
         <About />
-        <Footer />
+        <Footer buildYear={new Date().getFullYear()} />
       </div>
     </main>
   );

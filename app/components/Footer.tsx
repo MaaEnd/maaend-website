@@ -6,7 +6,7 @@ import Image from "next/image";
 import { FRIEND_LINKS, GITHUB_URLS } from "../constants";
 import { useQQGroups } from "../hooks/useQQGroups";
 
-export default function Footer() {
+export default function Footer({ buildYear }: { buildYear: number }) {
   const { t } = useTranslation();
   const qqGroups = useQQGroups();
 
@@ -139,7 +139,7 @@ export default function Footer() {
 
       <div className="mt-20 px-6 text-center font-mono text-xs text-black/60 dark:text-white/55">
         <div>
-          © {new Date().getFullYear()} {t("footer.copyright")}
+          © {buildYear} {t("footer.copyright")}
         </div>
         <div className="mt-2">{t("footer.designGoalNote")}</div>
       </div>
