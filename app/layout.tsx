@@ -7,14 +7,14 @@ import {
   Space_Grotesk,
   Syne,
 } from "next/font/google";
-import { useEffect } from "react";
+import { ThemeProvider } from "next-themes";
 import { useTranslation } from "react-i18next";
 import "./globals.css";
 import "../i18n";
-import { ThemeProvider } from "./providers";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
+  preload: false,
   subsets: ["latin"],
 });
 
@@ -25,11 +25,13 @@ const syne = Syne({
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
+  preload: false,
   subsets: ["latin"],
 });
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
+  preload: false,
   subsets: ["latin"],
 });
 
@@ -46,27 +48,14 @@ export default function RootLayout({
 }>) {
   const { t, i18n } = useTranslation();
 
-  // 依赖 i18n.language 确保语言切换时更新标题和描述
-  useEffect(() => {
-    document.title = t("metadata.title");
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute("content", t("metadata.description"));
-    }
-  }, [i18n.language, t]);
-
   return (
     <html
       lang={i18n.language === "zh" ? "zh-CN" : "en"}
       suppressHydrationWarning
     >
       <head>
-        {/* 静态默认 metadata，避免 SSR 时标题/描述为空 */}
-        <title>MaaEnd - Intelligent Automation</title>
-        <meta
-          name="description"
-          content="Advanced AI automation assistant for Arknights: Endfield. Intelligent, Efficient, Cross-platform."
-        />
+        <title>{t("metadata.title")}</title>
+        <meta name="description" content={t("metadata.description")} />
       </head>
       <body
         className={`${spaceGrotesk.variable} ${syne.variable} ${jetbrainsMono.variable} ${dmSans.variable} ${orbitron.variable} bg-background text-foreground overflow-x-hidden antialiased`}

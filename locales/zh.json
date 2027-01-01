@@ -19,12 +19,21 @@
     "version": "版本",
     "size": "大小",
     "selectPlatform": "选择平台",
+    "macDownload": "下载 macOS 版",
+    "otherPlatforms": "其他系统",
+    "appleSilicon": "Apple 芯片",
+    "intel": "Intel 处理器",
+    "macChipHelp": "打开苹果菜单 → 关于本机，查看芯片或处理器。",
+    "playCoverGuide": "PlayCover 使用指南",
+    "playCoverRequirement": "仅适用于 Apple 芯片",
     "viewAllReleases": "查看所有版本",
     "goToGitHub": "前往 GitHub 下载",
     "mirrorDownloadLine1": "已有 Mirror酱 CDK？",
     "mirrorDownloadLine2": "前往 Mirror酱 高速下载",
-    "desktopOnlyLine1": "仅支持桌面端",
-    "desktopOnlyLine2": "请使用电脑下载",
+    "iosUnsupported": "暂不支持 iOS",
+    "iosOtherPlatforms": "查看电脑和安卓版本",
+    "closePlatform": "关闭平台选择",
+    "closeDownloadTip": "关闭下载说明",
     "downloadTipTitle": "下载说明",
     "downloadTipGitHub": "「MaaEnd」是开源项目，下载文件托管在 GitHub（海外服务器）上。下载速度受您的网络环境影响，与项目本身无关。若下载缓慢或失败，建议开启代理后重试。",
     "downloadTipMirror": "「Mirror酱」是独立的第三方加速下载服务，与本项目无关。如果您已有 CDK，可直接用于加速下载 MaaEnd。",
@@ -35,49 +44,60 @@
   },
   "features": {
     "title": "核心模块",
+    "expandAll": "全部展开",
+    "collapseAll": "全部收起",
     "items": {
       "realTimeTask": {
         "title": "实时开荒辅助",
+        "summary": "自动战斗、剧情跳过、拾取与传送",
         "desc": "边玩边省心！",
         "detail": "开荒辅助再升级！锁定集火、普攻/闪避/技能/连携全自动；剧情跳过并智能选分支；交互自动点指引、翻说明书、关语音。外加拾取、传送、滑索、拼图、浮空回收、驮兽处理，一路丝滑~ 🎮"
       },
       "combat": {
         "title": "战斗挑战",
+        "summary": "消耗理智、挑战关卡、失败重试",
         "desc": "清体力不用手！",
         "detail": "协议空间、基质刷取自动消耗理智，理智不足还能自动用限时药剂；影拓丰碑、战争回响自动挑战未通关关卡，失败按设定次数重试；选剑演武、环境监测、百趣演武也一并安排！⚔️"
       },
       "puzzleSolver": {
         "title": "自动解拼图",
+        "summary": "单次求解、循环解题、演示模式",
         "desc": "脑子？不需要！",
         "detail": "AI 秒解各种谜题，再也不用对着拼图挠头了！支持单次/循环/演示模式 😎"
       },
       "openWorld": {
         "title": "开放世界",
+        "summary": "采集巡回、生态农场、蓝图导入",
         "desc": "跑图挂机两不误！",
         "detail": "野外资源路线自动巡回采集，生态农场收菜、种植、浇水，猫头鹰回收站顺路收取；浮空回收小游戏、追踪任务也能自动完成；还有滑索坐标导入与清理、切换编队、蓝图导入，开荒建设更顺手！🧺"
       },
       "blueprints": {
         "title": "自动倒卖 & 送货",
+        "summary": "购买与售卖、委托抢单、自动送货",
         "desc": "跑商利润最大化！",
         "detail": "自动囤货、购买稳定物资、售卖弹性需求物资多线配合，盯利润、控调度券；据点产品自动兑换调度券，委托自动抢单，接取转交、全自动送货都能安排！💸"
       },
       "essenceFilter": {
         "title": "基质与养成",
+        "summary": "基质筛选、装备制造、干员升级",
         "desc": "AI 鉴宝大师！",
         "detail": "智能识别基质词条，按武器稀有度、基质类型和扩展规则自动锁定/废弃；萃取理智、升级武器、装备制造、干员升级一并代劳，养成省心！💎"
       },
       "dijiang": {
         "title": "帝江号",
+        "summary": "基建补货、线索交流、好友助力",
         "desc": "飞船事务全包办！",
         "detail": "基建产物领取补货，线索收取/放置/赠送与交流一条龙；拜访好友顺手生产助力和情报交流，给干员送礼领回礼，批量加好友、清理长期未上线的好友也不在话下！🚀"
       },
       "dailyRewards": {
         "title": "日常自动化",
+        "summary": "奖励领取、信用点购物、账号切换",
         "desc": "再也不会忘领了！",
         "detail": "任务/通行证/邮件/暂存区/活动奖励全代领，模拟空间奖励、百科红点、简制手册顺手清；缘缘庄经营、信用点购物、Baker 嘴替、情报档案库、抽数计算、多账号切换，一键搞定！✅"
       },
       "crossPlatform": {
         "title": "多端适配",
+        "summary": "Windows、安卓、Linux 和 macOS",
         "desc": "陪你一起摸鱼~",
         "detail": "Windows、安卓、Linux 全面支持，Mac 用户也能通过 PlayCover 使用，无论在哪个平台都能愉快玩耍~ 🐟"
       }

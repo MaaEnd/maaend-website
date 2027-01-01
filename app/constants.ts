@@ -6,6 +6,9 @@ export const GITHUB_URLS = {
   RELEASES: `${GITHUB_REPO_BASE}/releases`,
   ISSUES: `${GITHUB_REPO_BASE}/issues`,
   DOCS: `${GITHUB_REPO_BASE}/blob/v2/README.md`,
+  DOCS_EN: `${GITHUB_REPO_BASE}/blob/v2/README.en.md`,
+  PLAYCOVER: `${GITHUB_REPO_BASE}/blob/v2/docs/zh_cn/users/playcover.md`,
+  PLAYCOVER_EN: `${GITHUB_REPO_BASE}/blob/v2/docs/en_us/users/playcover.md`,
   API_LATEST_RELEASE:
     "https://api.github.com/repos/MaaEnd/MaaEnd/releases/latest",
   API_RELEASE_TAG_BASE:
@@ -18,8 +21,8 @@ export const GITHUB_URLS = {
 
 // QQ 群号和链接
 export const QQ_GROUPS = {
-  USER_GROUP: "1097256935",
-  USER_GROUP_LINK: "https://qm.qq.com/q/2AK5MoVfOQ",
+  USER_GROUP: "1140532839",
+  USER_GROUP_LINK: "https://qm.qq.com/q/y4Zir71Hwc",
   DEV_GROUP: "1072587329",
   DEV_GROUP_LINK: "https://qm.qq.com/q/EyirQpBiW4",
 } as const;
@@ -29,7 +32,6 @@ export interface FriendLink {
   name: string;
   href: string;
   iconSrc: string;
-  iconAlt: string;
 }
 
 // 友情链接：图标来自 public/friend
@@ -39,48 +41,41 @@ export const FRIEND_LINKS: FriendLink[] = [
     name: "MAA",
     href: "https://maa.plus/",
     iconSrc: "/friend/maa.png",
-    iconAlt: "MAA",
   },
   {
     id: "MaaFramework",
     name: "MaaFramework",
     href: "https://maafw.com/",
     iconSrc: "/friend/maa.png",
-    iconAlt: "MAA",
   },
   {
     id: "mirrorchyan",
     name: "Mirror酱",
     href: "https://mirrorchyan.com/zh/projects?rid=MaaEnd&source=maaend.com-link",
     iconSrc: "/friend/mirrorchyan.png",
-    iconAlt: "Mirror酱",
   },
   {
     id: "ef-yituliu",
     name: "终末地一图流",
     href: "https://ef.yituliu.cn/",
     iconSrc: "/friend/ef-yituliu.png",
-    iconAlt: "终末地一图流",
   },
   {
     id: "zmd-map",
     name: "终末地地图站",
     href: "https://www.zmdmap.com/",
     iconSrc: "/friend/zmd-map.png",
-    iconAlt: "终末地地图站",
   },
   {
     id: "endfield-terminal",
     name: "终末地-协议终端",
     href: "https://end.shallow.ink",
     iconSrc: "/friend/endfield-terminal.svg",
-    iconAlt: "终末地-协议终端",
   },
   {
     id: "opendfieldmap",
     name: "终末地地图集",
     href: "https://opendfieldmap.cn/",
     iconSrc: "/friend/opendfieldmap.svg",
-    iconAlt: "Open Endfield Map",
   },
 ];

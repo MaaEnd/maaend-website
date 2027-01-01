@@ -6,7 +6,7 @@ import Image from "next/image";
 import { FRIEND_LINKS, GITHUB_URLS } from "../constants";
 import { useQQGroups } from "../hooks/useQQGroups";
 
-export default function Footer() {
+export default function Footer({ buildYear }: { buildYear: number }) {
   const { t } = useTranslation();
   const qqGroups = useQQGroups();
 
@@ -16,7 +16,10 @@ export default function Footer() {
   return (
     <footer className="relative overflow-hidden border-t border-black/5 bg-[#F4F4F4] py-20 dark:border-white/5 dark:bg-[#030305]">
       {/* Marquee */}
-      <div className="group relative mb-16 flex overflow-x-hidden select-none">
+      <div
+        aria-hidden="true"
+        className="group relative mb-16 flex overflow-x-hidden select-none"
+      >
         <motion.div
           className="flex gap-12 whitespace-nowrap"
           animate={{ x: "-50%" }}
@@ -37,8 +40,8 @@ export default function Footer() {
         </motion.div>
       </div>
 
-      <div className="container mx-auto grid grid-cols-1 gap-12 px-6 sm:grid-cols-2 md:grid-cols-6">
-        <div className="col-span-1 sm:col-span-2 md:col-span-2">
+      <div className="container mx-auto grid grid-cols-1 gap-12 px-6 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="sm:col-span-2">
           <h3 className="font-heading mb-4 text-2xl text-black dark:text-white">
             MaaEnd
           </h3>
@@ -47,7 +50,7 @@ export default function Footer() {
           </p>
         </div>
         <div>
-          <h4 className="mb-4 font-mono text-[#c49102] dark:text-[#FFE600]">
+          <h4 className="mb-4 font-mono text-[#805d00] dark:text-[#FFE600]">
             {t("footer.contact")}
           </h4>
           <ul className="space-y-2 text-sm text-black/80 dark:text-white/70">
@@ -56,7 +59,7 @@ export default function Footer() {
                 href={qqGroups.user.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="transition-colors hover:text-[#c49102] dark:hover:text-[#FFE600]"
+                className="transition-colors hover:text-[#805d00] dark:hover:text-[#FFE600]"
               >
                 {t("footer.userGroup")}: {qqGroups.user.number}
               </a>
@@ -66,7 +69,7 @@ export default function Footer() {
                 href={qqGroups.dev.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="transition-colors hover:text-[#c49102] dark:hover:text-[#FFE600]"
+                className="transition-colors hover:text-[#805d00] dark:hover:text-[#FFE600]"
               >
                 {t("footer.devGroup")}: {qqGroups.dev.number}
               </a>
@@ -81,7 +84,7 @@ export default function Footer() {
             <li>
               <a
                 href={GITHUB_URLS.REPO}
-                className="transition-colors hover:text-[#c49102] dark:hover:text-[#FFE600]"
+                className="transition-colors hover:text-[#805d00] dark:hover:text-[#FFE600]"
               >
                 {t("footer.github")}
               </a>
@@ -89,7 +92,7 @@ export default function Footer() {
             <li>
               <a
                 href={GITHUB_URLS.RELEASES}
-                className="transition-colors hover:text-[#c49102] dark:hover:text-[#FFE600]"
+                className="transition-colors hover:text-[#805d00] dark:hover:text-[#FFE600]"
               >
                 {t("footer.releases")}
               </a>
@@ -97,36 +100,36 @@ export default function Footer() {
             <li>
               <a
                 href={GITHUB_URLS.ISSUES}
-                className="transition-colors hover:text-[#c49102] dark:hover:text-[#FFE600]"
+                className="transition-colors hover:text-[#805d00] dark:hover:text-[#FFE600]"
               >
                 {t("footer.issues")}
               </a>
             </li>
           </ul>
         </div>
-        <div className="col-span-1 sm:col-span-2 md:col-span-2">
+        <div className="sm:col-span-2">
           <h4 className="mb-4 font-mono text-black dark:text-white">
             {t("footer.friendLinks")}
           </h4>
-          <ul className="grid grid-cols-2 gap-x-2 gap-y-2 text-sm text-black/80 sm:inline-grid sm:grid-flow-col sm:grid-cols-none sm:grid-rows-3 dark:text-white/70">
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.75rem),1fr))] gap-2 text-sm text-black/80 dark:text-white/70">
             {FRIEND_LINKS.map((friend) => (
-              <li key={friend.id} className="min-w-0 sm:w-40">
+              <li key={friend.id}>
                 <a
                   href={friend.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 transition-colors hover:text-[#c49102] dark:hover:text-[#FFE600]"
+                  className="group flex items-center gap-2 transition-colors hover:text-[#805d00] dark:hover:text-[#FFE600]"
                 >
-                  <span className="rounded-sm border border-black/10 bg-white/90 p-0.5 dark:border-white/15 dark:bg-white/10">
+                  <span className="shrink-0 rounded-sm border border-black/10 bg-white/90 p-0.5 dark:border-white/15 dark:bg-white/10">
                     <Image
                       src={friend.iconSrc}
-                      alt={friend.iconAlt}
+                      alt=""
                       width={24}
                       height={24}
                       className="h-6 w-6 object-contain"
                     />
                   </span>
-                  <span className="min-w-0 truncate">{friend.name}</span>
+                  <span>{friend.name}</span>
                 </a>
               </li>
             ))}
@@ -134,13 +137,11 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mt-20 text-center font-mono text-xs text-black/30 dark:text-white/20">
+      <div className="mt-20 px-6 text-center font-mono text-xs text-black/60 dark:text-white/55">
         <div>
-          © {new Date().getFullYear()} {t("footer.copyright")}
+          © {buildYear} {t("footer.copyright")}
         </div>
-        <div className="mt-2 text-[10px] text-black/40 dark:text-white/30">
-          {t("footer.designGoalNote")}
-        </div>
+        <div className="mt-2">{t("footer.designGoalNote")}</div>
       </div>
     </footer>
   );
