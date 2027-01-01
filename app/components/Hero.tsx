@@ -66,17 +66,9 @@ function detectArch(): Arch {
       ? "x86_64"
       : "arm64-v8a";
   }
-  // Apple Silicon Mac 检测
-  if (
-    ua.includes("mac") &&
-    (navigator as unknown as { userAgentData?: { platform?: string } })
-      ?.userAgentData?.platform === "macOS"
-  ) {
-    // 使用 userAgentData 检测（现代浏览器）
-    return "aarch64";
-  }
-  // 简单的架构检测逻辑
   if (ua.includes("arm64") || ua.includes("aarch64")) return "aarch64";
+  // Apple 芯片的浏览器也会报告 Intel Mac OS X，系统名称不能用来判断芯片。
+  if (ua.includes("mac")) return "unknown";
   // 默认假设为 x86_64
   return "x86_64";
 }
@@ -229,10 +221,13 @@ export default function Hero({
         null
       );
     }
+    const exact = downloadOptions.find(
+      (opt) => opt.platform === currentPlatform && opt.arch === currentArch
+    );
+    // Mac 架构不明时让用户手选，缺包时也不能推荐其他系统的产物。
+    if (currentPlatform === "macos") return exact ?? null;
     return (
-      downloadOptions.find(
-        (opt) => opt.platform === currentPlatform && opt.arch === currentArch
-      ) ||
+      exact ||
       downloadOptions.find(
         // 如果找不到完全匹配，尝试只匹配平台，默认 x86_64
         (opt) => opt.platform === currentPlatform && opt.arch === "x86_64"
@@ -243,16 +238,25 @@ export default function Hero({
     );
   }, [downloadOptions, isClient, currentPlatform, currentArch]);
 
-  // 其他下载选项(不包括当前系统) - 暂未使用
-  // const otherDownloads = downloadOptions.filter(
-  //   (opt) => opt !== currentDownload
-  // );
-
   const desktopOptions = downloadOptions.filter(
     (opt) => opt.platform !== "android"
   );
-  // 只展示当前设备对应架构的 APK 和通用包：
-  // 手机和 ARM 电脑对应 arm64-v8a，x64 电脑（模拟器）对应 x86_64
+  const unknownMac = currentPlatform === "macos" && currentArch === "unknown";
+  const macOptions = unknownMac
+    ? desktopOptions
+        .filter(
+          (opt) =>
+            opt.platform === "macos" &&
+            (opt.arch === "aarch64" || opt.arch === "x86_64")
+        )
+        .sort((a, b) => a.arch.localeCompare(b.arch))
+    : [];
+  const macVersion =
+    new Set(macOptions.map((opt) => opt.version)).size === 1
+      ? macOptions[0]?.version
+      : undefined;
+
+  // Mac 芯片未知时保留两种 APK，其余设备只展示对应架构和通用包。
   const androidArch: Arch =
     currentPlatform === "ios" ||
     currentArch === "aarch64" ||
@@ -262,7 +266,7 @@ export default function Hero({
   const androidOptions = downloadOptions.filter(
     (opt) =>
       opt.platform === "android" &&
-      (opt.arch === androidArch || opt.arch === "universal")
+      (unknownMac || opt.arch === androidArch || opt.arch === "universal")
   );
   // 面板标题的版本号以桌面端为准；Android 全部来自同一旧稳定版时单独分组，
   // 个别平台/架构版本号与当前分组不同时在按钮内标出其版本号
@@ -278,7 +282,10 @@ export default function Hero({
   // 无可用产物时跳转 GitHub releases；客户端识别后找不到对应产物时同理
   const fallbackToGitHub =
     downloadOptions.length === 0 ||
-    (isClient && currentPlatform !== "ios" && !currentDownload);
+    (isClient &&
+      currentPlatform !== "ios" &&
+      !currentDownload &&
+      macOptions.length === 0);
   const showIOSPicker = currentPlatform === "ios" && !fallbackToGitHub;
 
   const startDownload = (opt: DownloadOption) => {
@@ -309,6 +316,28 @@ export default function Hero({
         <span className="font-mono text-xs opacity-75">{opt.version}</span>
       )}
     </Button>
+  );
+
+  const mirrorButton = (
+    <div className="relative w-full shrink-0 border-2 border-dashed border-[#008fa6]/40 p-0.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 md:w-auto md:max-w-[320px] dark:border-[#00F0FF]/40">
+      <Button
+        variant="outline"
+        className="group relative h-16 w-full overflow-hidden border-none bg-transparent px-5 text-left text-sm leading-tight font-semibold tracking-normal text-[#00687a] normal-case hover:bg-[#008fa6]/10 hover:text-[#005867] focus-visible:outline-none dark:text-[#00F0FF] dark:hover:bg-[#00F0FF]/10 dark:hover:text-[#00F0FF]"
+        style={{
+          clipPath:
+            "polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)",
+        }}
+        onClick={() => window.open(mirrorDownloadUrl, "_blank")}
+      >
+        <span className="flex w-full flex-col items-start gap-1">
+          <span>{t("hero.mirrorDownloadLine1")}</span>
+          <span className="flex items-center gap-2">
+            {t("hero.mirrorDownloadLine2")}
+            <ArrowRight size={16} strokeWidth={2.5} />
+          </span>
+        </span>
+      </Button>
+    </div>
   );
 
   const { scrollYProgress } = useScroll({
@@ -388,7 +417,84 @@ export default function Hero({
                   if (!showDownloadOptions) platformButtonRef.current?.focus();
                 }}
               >
-                {!showDownloadOptions ? (
+                {/* 两种主操作共用 key，首次识别到 Mac 时不触发关闭面板的焦点恢复。 */}
+                {!showDownloadOptions && macOptions.length > 0 ? (
+                  <motion.div
+                    key="primary-actions"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 20 }}
+                    className="w-[min(43rem,calc(100vw-4rem))] text-left"
+                  >
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+                      <div className="flex items-center gap-2 font-bold">
+                        <PlatformIcon platform="macos" className="h-5 w-5" />
+                        {t("hero.macDownload")}
+                        {macVersion && (
+                          <span className="text-sm font-normal opacity-75">
+                            {macVersion}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        ref={platformButtonRef}
+                        className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-[#00687a] hover:underline dark:text-[#00F0FF]"
+                        onClick={() => setShowDownloadOptions(true)}
+                      >
+                        {t("hero.otherPlatforms")} <ChevronDown size={16} />
+                      </button>
+                    </div>
+                    <div className="flex flex-col gap-3 md:flex-row">
+                      {macOptions.map((opt) => (
+                        <div
+                          key={opt.arch}
+                          className="flex-1 border-2 border-dashed border-[#d4a017]/50 p-0.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 dark:border-[#FFD000]/50"
+                        >
+                          <Button
+                            className="clip-path-slant h-full min-h-16 w-full border-none bg-[#fef901] px-4 text-left tracking-normal normal-case hover:bg-[#fef901] focus-visible:outline-none dark:bg-[#FFD000] dark:hover:bg-[#E6CF00]"
+                            onClick={() => startDownload(opt)}
+                          >
+                            <span className="flex-1">
+                              <span className="sr-only">
+                                {t("hero.downloadFor")}{" "}
+                              </span>
+                              <span className="block text-base">
+                                {opt.arch === "aarch64"
+                                  ? t("hero.appleSilicon")
+                                  : t("hero.intel")}
+                              </span>
+                              <span className="block text-xs font-medium">
+                                {getArchDisplayName(opt.arch)} ·{" "}
+                                {formatSize(opt.size)}
+                                {!macVersion && ` · ${opt.version}`}
+                              </span>
+                            </span>
+                            <Download size={18} />
+                          </Button>
+                        </div>
+                      ))}
+                      {mirrorButton}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm leading-relaxed">
+                      <span>{t("hero.macChipHelp")}</span>
+                      <span>
+                        <a
+                          href={
+                            i18n.language === "en"
+                              ? GITHUB_URLS.PLAYCOVER_EN
+                              : GITHUB_URLS.PLAYCOVER
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#00687a] underline underline-offset-4 dark:text-[#00F0FF]"
+                        >
+                          {t("hero.playCoverGuide")}
+                        </a>{" "}
+                        ({t("hero.playCoverRequirement")})
+                      </span>
+                    </div>
+                  </motion.div>
+                ) : !showDownloadOptions ? (
                   <motion.div
                     key="primary-actions"
                     initial={{ opacity: 0, y: 20 }}
@@ -529,26 +635,7 @@ export default function Hero({
                       )}
                     </div>
 
-                    {/* 第二行：Mirror酱 */}
-                    <div className="relative w-full shrink-0 border-2 border-dashed border-[#008fa6]/40 p-0.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 md:w-auto md:max-w-[320px] dark:border-[#00F0FF]/40">
-                      <Button
-                        variant="outline"
-                        className="group relative h-16 w-full overflow-hidden border-none bg-transparent px-5 text-left text-sm leading-tight font-semibold tracking-normal text-[#00687a] normal-case hover:bg-[#008fa6]/10 hover:text-[#005867] focus-visible:outline-none dark:text-[#00F0FF] dark:hover:bg-[#00F0FF]/10 dark:hover:text-[#00F0FF]"
-                        style={{
-                          clipPath:
-                            "polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)",
-                        }}
-                        onClick={() => window.open(mirrorDownloadUrl, "_blank")}
-                      >
-                        <span className="flex w-full flex-col items-start gap-1">
-                          <span>{t("hero.mirrorDownloadLine1")}</span>
-                          <span className="flex items-center gap-2">
-                            {t("hero.mirrorDownloadLine2")}
-                            <ArrowRight size={16} strokeWidth={2.5} />
-                          </span>
-                        </span>
-                      </Button>
-                    </div>
+                    {mirrorButton}
                   </motion.div>
                 ) : (
                   <motion.div

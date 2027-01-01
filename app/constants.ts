@@ -7,6 +7,8 @@ export const GITHUB_URLS = {
   ISSUES: `${GITHUB_REPO_BASE}/issues`,
   DOCS: `${GITHUB_REPO_BASE}/blob/v2/README.md`,
   DOCS_EN: `${GITHUB_REPO_BASE}/blob/v2/README.en.md`,
+  PLAYCOVER: `${GITHUB_REPO_BASE}/blob/v2/docs/zh_cn/users/playcover.md`,
+  PLAYCOVER_EN: `${GITHUB_REPO_BASE}/blob/v2/docs/en_us/users/playcover.md`,
   API_LATEST_RELEASE:
     "https://api.github.com/repos/MaaEnd/MaaEnd/releases/latest",
   API_RELEASE_TAG_BASE:
